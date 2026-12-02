@@ -24,4 +24,15 @@ class ProjectPolicy
     {
         return $project->isOwner((string) $user->id);
     }
+    // Only the owner manages admins
+    public function manageAdmins(User $user, Project $project): bool
+    {
+        return $project->isOwner((string) $user->id);
+    }
+
+// Owner and admins manage team members
+    public function manageTeams(User $user, Project $project): bool
+    {
+        return $project->isAdmin((string) $user->id);
+    }
 }
