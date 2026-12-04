@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\TicketAssigned;
 use App\Http\Requests\TicketRequest;
 use App\Models\Project;
 use App\Models\Ticket;
@@ -40,6 +41,7 @@ class TicketController extends Controller
             'creator_id'   => (string) $request->user()->id,
             'assignee_ids' => $assignees,
         ]);
+        $this->notifyNewAssignees($ticket, [], $assignees, $request->user());
 
         return response()->json($this->format($ticket), 201);
     }
@@ -60,11 +62,19 @@ class TicketController extends Controller
         $project = Project::findOrFail($ticket->project_id);
         $data = $request->validated();
 
+        // Remember the assignees BEFORE the update, to find the new ones afterwards
+        $before = $ticket->assignee_ids ?? [];
+
         if ($request->has('assignee_ids')) {
             $data['assignee_ids'] = $this->validAssignees($project, $request->input('assignee_ids', []));
         }
 
         $ticket->update($data);
+
+        // Email only the newly added assignees
+        if (isset($data['assignee_ids'])) {
+            $this->notifyNewAssignees($ticket, $before, $data['assignee_ids'], $request->user());
+        }
 
         return response()->json($this->format($ticket->fresh()));
     }
@@ -110,5 +120,30 @@ class TicketController extends Controller
                 'email'      => $u->email,
             ])->values(),
         ];
+    }
+    // Dispatch the event for each NEW assignee only (never for the creator himself)
+    private function notifyNewAssignees(Ticket $ticket, array $before, array $after, User $assigner): void
+    {
+        $new = array_diff($after, $before);
+
+        foreach (User::whereIn('_id', $new)->get() as $user) {
+            if ((string) $user->id === (string) $assigner->id) {
+                continue; // no mail to yourself
+            }
+            TicketAssigned::dispatch($ticket, $user, $assigner);
+        }
+    }
+    // PATCH /tickets/{ticket}/status : change only the status
+    public function updateStatus(Request $request, Ticket $ticket): JsonResponse
+    {
+        Gate::authorize('update', $ticket);
+
+        $data = $request->validate([
+            'status' => ['required', \Illuminate\Validation\Rule::in(Ticket::STATUSES)],
+        ]);
+
+        $ticket->update($data);
+
+        return response()->json($this->format($ticket->fresh()));
     }
 }

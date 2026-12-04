@@ -51,4 +51,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tickets/{ticket}', [TicketController::class, 'show']);
     Route::put('/tickets/{ticket}', [TicketController::class, 'update']);
     Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy']);
+    //
+    Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus']);
 });
