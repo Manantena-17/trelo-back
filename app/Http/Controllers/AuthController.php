@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterRequest;
 use App\Mail\ResetPasswordMail;
 use App\Models\User;
+use App\Support\Mongo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use MongoDB\BSON\ObjectId;
 
 class AuthController extends Controller
 {
@@ -63,66 +65,56 @@ class AuthController extends Controller
 
     public function forgotPassword(Request $request): JsonResponse
     {
-        $data = $request->validate(['email' => ['required', 'email']]);
+        $data = $request->validate(['email' => ['required', 'string', 'email']]);
 
-        try {
-            $user = User::where('email', $data['email'])->first();
-
-            if ($user) {
-                $token = Str::random(64);
-                $table = DB::connection('mongodb')->table('password_resets');
-
-                $table->where('email', $data['email'])->delete();
-                $table->insert([
-                    'email'      => $data['email'],
-                    'token'      => Hash::make($token),
-                    'created_at' => now()->timestamp,
-                ]);
-
-                $url = env('FRONTEND_URL', 'http://localhost:5173')
-                    . '/reset-password?token=' . $token
-                    . '&email=' . urlencode($data['email']);
-
-                Mail::to($data['email'])->send(new ResetPasswordMail($url));
-            }
-        } catch (\Throwable $e) {
-            return response()->json([
-                'error' => $e->getMessage(),
-                'file'  => basename($e->getFile()) . ':' . $e->getLine(),
-            ], 500);
+        $user = User::where('email', $data['email'])->first();
+        if (! $user) {
+            return response()->json(['message' => 'No account with this email.', 'link' => null], 404);
         }
 
-        // Same answer whether the email exists or not (security)
-        return response()->json([
-            'message' => 'If this email exists, a reset link has been sent.',
+        $token = Str::random(64);
+        $tokens = Mongo::col('reset_tokens');
+        $tokens->deleteMany(['user_id' => new ObjectId((string) $user->id)]);
+        $tokens->insertOne([
+            'user_id'    => new ObjectId((string) $user->id),
+            'token'      => Hash::make($token),     // hashed, like a password
+            'created_at' => Mongo::now(),           // real Date: the TTL index deletes it after 1 h
         ]);
+
+        // No email: the link is returned and displayed on screen
+        $link = rtrim(config('app.frontend_url', 'http://localhost:5173'), '/')
+            . '/reset-password?token=' . $token . '&email=' . urlencode($data['email']);
+
+        return response()->json(['message' => 'Reset link created (valid 1 hour).', 'link' => $link]);
     }
 
     public function resetPassword(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email'    => ['required', 'email'],
+            'email'    => ['required', 'string', 'email'],
             'token'    => ['required', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $table = DB::connection('mongodb')->table('password_resets');
-        $record = $table->where('email', $data['email'])->first();
-        $record = $record ? (array) $record : null;
+        $invalid = ValidationException::withMessages(['token' => ['This reset link is invalid or has expired.']]);
 
-        $expired = $record && (now()->timestamp - $record['created_at']) > 3600;
+        $user = User::where('email', $data['email'])->first();
+        if (! $user) throw $invalid;
 
-        if (! $record || $expired || ! Hash::check($data['token'], $record['token'])) {
-            throw ValidationException::withMessages([
-                'token' => ['This reset link is invalid or has expired.'],
-            ]);
+        $tokens = Mongo::col('reset_tokens');
+        $record = $tokens->findOne(['user_id' => new ObjectId((string) $user->id)]);
+
+        // TTL can lag up to 60 s, so the age is checked here too
+        if (! $record
+            || $record['created_at']->toDateTime()->getTimestamp() < now()->subHour()->getTimestamp()
+            || ! Hash::check($data['token'], $record['token'])) {
+            throw $invalid;
         }
 
-        $user = User::where('email', $data['email'])->firstOrFail();
-        $user->password = $data['password'];
+        $user->password = $data['password'];     // hashed by the model cast
         $user->save();
 
-        $table->where('email', $data['email'])->delete();
+        $tokens->deleteMany(['user_id' => new ObjectId((string) $user->id)]);
         $user->tokens()->delete();
 
         return response()->json(['message' => 'Password reset successfully.']);

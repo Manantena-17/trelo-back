@@ -18,7 +18,7 @@ class ProjectRequest extends FormRequest
         return [
             'title'       => ['required', 'string', 'min:2', 'max:150'],
             'description' => ['required', 'string', 'max:2000'],
-            'status'      => ['sometimes', Rule::in(Project::STATUSES)],
+            'status' => ['sometimes', Rule::in(['active', 'inactive', 'archived'])],
         ];
     }
 }
