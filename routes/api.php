@@ -59,4 +59,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/tickets/{ticket}/comments', [CommentController::class, 'store']);
     Route::put('/comments/{comment}', [CommentController::class, 'update']);
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
+    Route::apiResource('projects', ProjectController::class);
+
+    Route::get('/projects/{project}/members', [ProjectMemberController::class, 'index']);
+    Route::post('/projects/{project}/admins', [ProjectMemberController::class, 'addAdmin']);
+    Route::delete('/projects/{project}/admins/{userId}', [ProjectMemberController::class, 'removeAdmin']);
+    Route::post('/projects/{project}/teams', [ProjectMemberController::class, 'addMember']);
+    Route::delete('/projects/{project}/teams/{userId}', [ProjectMemberController::class, 'removeMember']);
+
+    Route::get('/my-tickets', [TicketController::class, 'mine']);
+    Route::get('/projects/{project}/tickets', [TicketController::class, 'index']);
+    Route::post('/projects/{project}/tickets', [TicketController::class, 'store']);
+    Route::get('/tickets/{ticket}', [TicketController::class, 'show']);
+    Route::put('/tickets/{ticket}', [TicketController::class, 'update']);
+    Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus']);
+    Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy']);
+
+    Route::get('/tickets/{ticket}/comments', [CommentController::class, 'index']);
+    Route::post('/tickets/{ticket}/comments', [CommentController::class, 'store']);
+    Route::put('/comments/{comment}', [CommentController::class, 'update']);
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
 });

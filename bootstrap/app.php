@@ -19,4 +19,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(function (\MongoDB\Driver\Exception\BulkWriteException $e, $request) {
+            if (! $request->is('api/*')) return null;
+
+            $msg = match (true) {
+                $e->getCode() === 11000 || str_contains($e->getMessage(), 'E11000')
+                => 'This value already exists (duplicate email).',
+                $e->getCode() === 121 || str_contains($e->getMessage(), 'Document failed validation')
+                => 'Data refused by the database validation.',
+                default => 'Database error.',
+            };
+            return response()->json(['message' => $msg], 422);
+        });
     })->create();

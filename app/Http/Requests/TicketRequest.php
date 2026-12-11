@@ -18,7 +18,7 @@ class TicketRequest extends FormRequest
         return [
             'title'          => ['required', 'string', 'min:2', 'max:150'],
             'description'    => ['required', 'string', 'max:3000'],
-            'status'         => ['sometimes', Rule::in(Ticket::STATUSES)],
+            'status' => ['sometimes', Rule::in(['todo', 'in_progress', 'in_review', 'done'])],
             'estimated_date' => ['required', 'date'],
             'assignee_ids'   => ['sometimes', 'array'],
             'assignee_ids.*' => ['string'],
