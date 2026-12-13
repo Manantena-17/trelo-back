@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use MongoDB\BSON\ObjectId;
+use App\Notifications\ResetPasswordNotification;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -68,24 +70,29 @@ class AuthController extends Controller
         $data = $request->validate(['email' => ['required', 'string', 'email']]);
 
         $user = User::where('email', $data['email'])->first();
-        if (! $user) {
-            return response()->json(['message' => 'No account with this email.', 'link' => null], 404);
+
+        if ($user) {
+            $token = Str::random(64);
+            $tokens = Mongo::col('reset_tokens');
+            $tokens->deleteMany(['user_id' => new ObjectId((string) $user->id)]);
+            $tokens->insertOne([
+                'user_id'    => new ObjectId((string) $user->id),
+                'token'      => Hash::make($token),
+                'created_at' => Mongo::now(),   // real Date: the TTL index removes it after 1 h
+            ]);
+
+            $link = rtrim(config('app.frontend_url'), '/')
+                . '/reset-password?token=' . $token . '&email=' . urlencode($data['email']);
+
+            try {
+                $user->notify(new ResetPasswordNotification($link));
+            } catch (\Throwable $e) {
+                Log::warning('Reset email failed: ' . $e->getMessage());
+            }
         }
 
-        $token = Str::random(64);
-        $tokens = Mongo::col('reset_tokens');
-        $tokens->deleteMany(['user_id' => new ObjectId((string) $user->id)]);
-        $tokens->insertOne([
-            'user_id'    => new ObjectId((string) $user->id),
-            'token'      => Hash::make($token),     // hashed, like a password
-            'created_at' => Mongo::now(),           // real Date: the TTL index deletes it after 1 h
-        ]);
-
-        // No email: the link is returned and displayed on screen
-        $link = rtrim(config('app.frontend_url', 'http://localhost:5173'), '/')
-            . '/reset-password?token=' . $token . '&email=' . urlencode($data['email']);
-
-        return response()->json(['message' => 'Reset link created (valid 1 hour).', 'link' => $link]);
+        // Same answer whether the email exists or not
+        return response()->json(['message' => 'If this email exists, a reset link has been sent.']);
     }
 
     public function resetPassword(Request $request): JsonResponse
