@@ -46,6 +46,9 @@ class ProjectMemberController extends Controller
         $actor = (string) $request->user()->id;
         $this->projects->addMember($project, $actor, (string) $user->id, $role);
 
+        $title = $this->projects->show($project, $actor)['title'];
+        \App\Events\MemberAdded::dispatch($project, $title, $user, $role, $request->user());
+
         return response()->json($this->projects->members($project, $actor), 201);
     }
 
