@@ -1,5 +1,5 @@
 // mongosh mongo/04_index.js
-const d = db.getSiblingDB("uaz_tickets");
+const d = db.getSiblingDB("ticket_manager");
 
 // ---------- E1: explain BEFORE (only _id index on tickets) ----------
 const me = d.users.findOne({ email: "paul@test.com" })._id;

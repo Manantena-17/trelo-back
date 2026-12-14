@@ -1,5 +1,5 @@
 // mongosh mongo/03_migration.js
-const d = db.getSiblingDB("uaz_tickets");
+const d = db.getSiblingDB("ticket_manager");
 
 if (!d.getCollectionNames().includes("taches")) throw new Error("Collection 'taches' not found (already migrated?)");
 

@@ -8,16 +8,16 @@ OUT="sauvegarde"
 
 rm -rf "$OUT" && mkdir -p "$OUT"
 
-echo "== 1. mongodump of uaz_tickets"
-mongodump --uri="$URI" --db=uaz_tickets --out="$OUT"
+echo "== 1. mongodump of ticket_manager"
+mongodump --uri="$URI" --db=ticket_manager --out="$OUT"
 
-echo "== 2. restore into uaz_tickets_verif"
+echo "== 2. restore into ticket_manager_verif"
 mongorestore --uri="$URI" --drop \
-  --nsInclude='uaz_tickets.*' --nsFrom='uaz_tickets.*' --nsTo='uaz_tickets_verif.*' "$OUT"
+  --nsInclude='ticket_manager.*' --nsFrom='ticket_manager.*' --nsTo='ticket_manager_verif.*' "$OUT"
 
 echo "== 3. compare document counts"
 mongosh "$URI" --quiet --eval '
-  const a = db.getSiblingDB("uaz_tickets"), b = db.getSiblingDB("uaz_tickets_verif");
+  const a = db.getSiblingDB("ticket_manager"), b = db.getSiblingDB("ticket_manager_verif");
   let ok = true;
   a.getCollectionNames().filter(c => !c.startsWith("system.")).forEach(c => {
     const x = a[c].countDocuments(), y = b[c].countDocuments();
@@ -25,3 +25,5 @@ mongosh "$URI" --quiet --eval '
     if (x !== y) ok = false;
   });
   quit(ok ? 0 : 1);'
+
+mongosh "$URI" --quiet --eval 'db.getSiblingDB("ticket_manager_verif").dropDatabase();'
