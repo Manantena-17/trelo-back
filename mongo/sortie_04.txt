@@ -1,0 +1,5 @@
+BEFORE | stages: SORT > COLLSCAN | keys: 0 | docs examined: 20 | returned: 8
+AFTER  | stages: FETCH > IXSCAN | keys: 10 | docs examined: 8 | returned: 8
+TTL test: tokens before waiting = 1
+Waiting 70 s (the TTL monitor runs every 60 s)...
+TTL test: tokens after waiting  = 0 (expected 0)

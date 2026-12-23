@@ -1,0 +1,10 @@
+== 1. mongodump of uaz_tickets
+== 2. restore into uaz_tickets_verif
+== 3. compare document counts
+comments           30 30 OK
+tickets            20 20 OK
+personal_access_tokens 2 2 OK
+reset_tokens       0 0 OK
+projects           3 3 OK
+users              6 6 OK
+users_public       6 6 OK

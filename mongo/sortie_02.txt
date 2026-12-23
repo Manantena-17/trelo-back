@@ -1,0 +1,3 @@
+users: 6 | projects: 3 | tickets: 20 | comments: 30
+late tickets: 3
+tickets without assignee: 1

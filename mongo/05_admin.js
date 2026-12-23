@@ -1,5 +1,5 @@
 // mongosh mongo/05_admin.js   (run with an admin account, or before enabling --auth)
-const d = db.getSiblingDB("ticket_manager");
+const d = db.getSiblingDB("uaz_tickets");
 
 ["app_tickets", "tableau_de_bord"].forEach((u) => { try { d.dropUser(u); } catch (e) {} });
 try { d.dropRole("lecteur_sans_mdp"); } catch (e) {}
@@ -9,7 +9,7 @@ try { d.users_public.drop(); } catch (e) {}
 d.createUser({
     user: "app_tickets",
     pwd: passwordPrompt(),
-    roles: [{ role: "readWrite", db: "ticket_manager" }],
+    roles: [{ role: "readWrite", db: "uaz_tickets" }],
 });
 
 // 2) A view that hides the hashed passwords

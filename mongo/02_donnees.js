@@ -1,5 +1,5 @@
 // mongosh mongo/02_donnees.js
-const d = db.getSiblingDB("ticket_manager");
+const d = db.getSiblingDB("uaz_tickets");
 ["comments", "tickets", "projects", "users", "reset_tokens"].forEach((n) => d[n].deleteMany({}));
 
 const DAY = 24 * 3600 * 1000;
