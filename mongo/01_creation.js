@@ -1,5 +1,5 @@
 // mongosh mongo/01_creation.js
-const d = db.getSiblingDB("ticket_manager");
+const d = db.getSiblingDB("uaz_tickets");
 
 // Re-runnable: drop only OUR collections (never "taches")
 ["users", "projects", "tickets", "comments", "reset_tokens"].forEach((n) => d[n].drop());

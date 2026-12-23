@@ -1,0 +1,1 @@
+{"options":{"viewOn":"users","pipeline":[{"$project":{"password":{"$numberInt":"0"}}}]},"indexes":[],"collectionName":"users_public","type":"view"}

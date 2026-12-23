@@ -1,0 +1,6 @@
+REFUSED [users] plain text password + bad email -> code 121 : Document failed validation
+REFUSED [projects] invalid status -> code 121 : Document failed validation
+REFUSED [tickets] estimated_date is a string, not a Date -> code 121 : Document failed validation
+REFUSED [comments] author_id is a string + missing content -> code 121 : Document failed validation
+REFUSED [reset_tokens] created_at is a string -> code 121 : Document failed validation
+REFUSED [users] duplicate email -> code 11000 : E11000 duplicate key error collection: uaz_tickets.users index: uniq_email dup key: { email: "dup@test.com" }

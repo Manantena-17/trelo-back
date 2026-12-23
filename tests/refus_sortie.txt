@@ -1,0 +1,35 @@
+=== 1. A simple member adds someone to the project (expected 403)
+$ curl -X POST http://localhost:8000/api/projects/6b2c2c823c53e08488880bbc/teams -d '{"email":"zo@test.com"}'   (as paul, member)
+HTTP 403
+{"message":"Action refused."}
+
+=== 2. A person outside the project is assigned to a ticket (expected 422)
+$ curl -X POST http://localhost:8000/api/projects/6b2c2c823c53e08488880bbc/tickets -d '{"title":"Test","description":"x","estimated_date":"2027-01-02","assignee_ids":["6b2c2c823c53e08488880bbb"]}'   (as jean, owner)
+HTTP 422
+{"message":"Every assignee must be a member of the project."}
+
+=== 3. A ticket is created in an archived project (expected 422)
+$ curl -X POST http://localhost:8000/api/projects/6b2c2c823c53e08488880bbe/tickets -d '{"title":"Test","description":"x","estimated_date":"2027-01-02"}'   (as jean, owner)
+HTTP 422
+{"message":"Tickets can only be created in an active project."}
+
+=== 4. A member deletes another person's ticket (expected 403)
+$ curl -X DELETE http://localhost:8000/api/tickets/6b2c2c823c53e08488880bc6    (as paul, member)
+HTTP 403
+{"message":"Only the creator can delete this ticket."}
+
+=== 5. A member edits another person's comment (expected 403)
+$ curl -X PUT http://localhost:8000/api/comments/null -d '{"content":"hacked"}'   (as paul, member)
+HTTP 404
+{"message":"Invalid id."}
+
+=== 6. An admin deletes the project (expected 403)
+$ curl -X DELETE http://localhost:8000/api/projects/6b2c2c823c53e08488880bbc    (as marie, admin)
+HTTP 403
+{"message":"Only the owner can delete the project."}
+
+=== E6. NoSQL injection on login (expected 422, no token)
+{"message":"The password field must be a string.","errors":{"password":["The password field must be a string."]}}
+HTTP 422
+{"message":"The email field must be a valid email address.","errors":{"email":["The email field must be a valid email address."]}}
+HTTP 422
